@@ -1360,6 +1360,7 @@ export function App() {
                   p1Metric={p1Metric}
                   p2Metric={p2Metric}
                   statusHint={winner === null ? statusHint : undefined}
+                  pieceNames={activeGameId === 'chess' ? { 1: 'White', 2: 'Black' } : undefined}
                 />
               )}
 

@@ -74,7 +74,11 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({ state, theme, disabled =
                 className="relative grid aspect-square place-items-center text-[clamp(22px,8vw,48px)] leading-none transition-colors focus-visible:z-10 focus-visible:outline focus-visible:outline-2 disabled:cursor-default"
                 style={{
                   backgroundColor: isSelected ? theme.validHighlight : inCheck ? `${theme.captureHighlight}88` : isLastMove ? `${theme.validHighlight}40` : lightSquare ? theme.bgSurface : theme.bgBoardAlt,
-                  color: piece?.player === 1 ? theme.textPrimary : theme.accent,
+                  color: piece?.player === 1 ? '#FFFDF5' : '#191A1D',
+                  WebkitTextStroke: piece?.player === 1 ? '1.1px #55565B' : '0.65px #F1EEE8',
+                  filter: piece?.player === 1
+                    ? 'drop-shadow(0 1.5px 1px rgba(0,0,0,.58))'
+                    : 'drop-shadow(0 1px 1px rgba(255,255,255,.32))',
                   outlineColor: theme.validHighlight,
                 }}
               >

@@ -17,6 +17,7 @@ interface PlayerBarProps {
   p1Metric: PlayerMetric;
   p2Metric: PlayerMetric;
   statusHint?: string;
+  pieceNames?: Partial<Record<Player, string>>;
 }
 
 export const PlayerBar: React.FC<PlayerBarProps> = ({
@@ -29,6 +30,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
   p1Metric,
   p2Metric,
   statusHint,
+  pieceNames,
 }) => {
   const p1Label = mode === 'ai'
     ? 'You'
@@ -43,9 +45,9 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
 
   const p1Active = winner === null && turn === 1;
   const p2Active = winner === null && turn === 2;
-  const activeColor = turn === 1 ? theme.p1Color : theme.p2Color;
-  const activeStroke = turn === 1 ? theme.p1Stroke : theme.p2Stroke;
-  const activeName = turn === 1 ? theme.p1Name : theme.p2Name;
+  const activeColor = pieceNames ? (turn === 1 ? '#FFFDF5' : '#191A1D') : (turn === 1 ? theme.p1Color : theme.p2Color);
+  const activeStroke = pieceNames ? (turn === 1 ? '#77777B' : '#8D8D92') : (turn === 1 ? theme.p1Stroke : theme.p2Stroke);
+  const activeName = pieceNames?.[turn] ?? (turn === 1 ? theme.p1Name : theme.p2Name);
 
   const announcement = winner === 'draw'
     ? 'Round complete · It’s a draw'
@@ -63,8 +65,8 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
     metric: PlayerMetric,
     active: boolean,
   ) => {
-    const color = player === 1 ? theme.p1Color : theme.p2Color;
-    const stroke = player === 1 ? theme.p1Stroke : theme.p2Stroke;
+    const color = pieceNames ? (player === 1 ? '#FFFDF5' : '#191A1D') : (player === 1 ? theme.p1Color : theme.p2Color);
+    const stroke = pieceNames ? (player === 1 ? '#77777B' : '#8D8D92') : (player === 1 ? theme.p1Stroke : theme.p2Stroke);
     const glow = player === 1 ? theme.p1Glow : theme.p2Glow;
     const name = player === 1 ? theme.p1Name : theme.p2Name;
 
@@ -96,7 +98,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
               )}
             </div>
             <span className="block truncate text-[10px] font-semibold uppercase tracking-[0.13em]" style={{ color: theme.textMuted }}>
-              {name} pieces
+              {pieceNames?.[player] ?? `${name} pieces`}
             </span>
           </div>
         </div>
