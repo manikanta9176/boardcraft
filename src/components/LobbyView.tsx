@@ -125,7 +125,6 @@ export const LobbyView: React.FC<LobbyViewProps> = ({ theme, onLaunchGame, onOpe
               { id: 'all', label: `All ${GAMES.length}` },
               { id: 'morris', label: 'Morris' },
               { id: 'classic', label: 'Classics' },
-              { id: 'tabletop', label: 'Tabletop' },
               { id: 'arcade', label: 'Arcade' },
             ] as const).map((item) => (
               <button key={item.id} onClick={() => setFilter(item.id)} aria-pressed={filter === item.id} className="min-h-11 rounded-full px-4 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2" style={{ backgroundColor: filter === item.id ? theme.accent : 'transparent', color: filter === item.id ? theme.bgSurface : theme.textMuted, outlineColor: theme.validHighlight }}>
@@ -146,7 +145,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({ theme, onLaunchGame, onOpe
               <div className="game-art relative p-2.5 pb-0">
                 <GameArtwork gameId={game.id} theme={theme} className="block w-full h-[126px] sm:h-[132px] rounded-[15px]" />
                 <span className="absolute left-5 top-4 rounded-full px-2.5 py-1 text-[10px] font-bold" style={{ backgroundColor: theme.bgApp, color: theme.textSecondary, border: `1px solid ${theme.border}` }}>
-                  {game.category === 'morris' ? 'Morris family' : game.category === 'arcade' ? 'Arcade & puzzle' : game.category === 'tabletop' ? 'Tabletop & dice' : 'Classic board'}
+                  {game.category === 'morris' ? 'Morris family' : game.category === 'arcade' ? 'Arcade & puzzle' : 'Classic board'}
                 </span>
                 <span className="absolute right-5 top-4 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold" style={{ backgroundColor: theme.bgApp, color: theme.textSecondary, border: `1px solid ${theme.border}` }}>
                   <Clock3 className="w-3 h-3" />{game.duration}

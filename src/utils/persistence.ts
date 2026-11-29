@@ -63,7 +63,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isGameId(value: unknown): value is GameId {
-  return value === 'three-mens-morris' || value === 'six-mens-morris' || value === 'nine-mens-morris' || value === 'twelve-mens-morris' || value === 'connect4' || value === 'reversi' || value === 'checkers' || value === 'mancala' || value === 'gomoku' || value === 'dots-and-boxes' || value === '2048' || value === 'minesweeper' || value === 'word-guess' || value === 'chess' || value === 'ludo' || value === 'ashta-chamma' || value === 'carrom' || value === 'tambola' || value === 'dice-duel' || value === 'yahtzee' || value === 'snake' || value === 'pocket-racer';
+  return value === 'three-mens-morris' || value === 'six-mens-morris' || value === 'nine-mens-morris' || value === 'twelve-mens-morris' || value === 'connect4' || value === 'reversi' || value === 'checkers' || value === 'mancala' || value === 'gomoku' || value === 'dots-and-boxes' || value === '2048' || value === 'minesweeper' || value === 'word-guess' || value === 'chess';
 }
 
 function normalizeThemeId(value: unknown): ThemeId | null {

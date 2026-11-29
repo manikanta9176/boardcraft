@@ -30,7 +30,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const mobilePanelRef = useRef<HTMLDivElement>(null);
   const morrisGames = GAMES.filter((g) => g.category === 'morris');
   const classicGames = GAMES.filter((g) => g.category === 'classic');
-  const tabletopGames = GAMES.filter((g) => g.category === 'tabletop');
   const arcadeGames = GAMES.filter((g) => g.category === 'arcade');
 
   useEffect(() => {
@@ -175,7 +174,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
         {renderGroup('Morris games', morrisGames)}
         {renderGroup('Other classics', classicGames)}
-        {renderGroup('Tabletop & dice', tabletopGames)}
         {renderGroup('Arcade & quick play', arcadeGames)}
       </div>
 

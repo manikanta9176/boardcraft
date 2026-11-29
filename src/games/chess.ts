@@ -1,4 +1,4 @@
-import { Player } from '../types/game';
+import { Difficulty, Player } from '../types/game';
 
 export type ChessKind = 'king' | 'queen' | 'rook' | 'bishop' | 'knight' | 'pawn';
 export type ChessPiece = { player: Player; kind: ChessKind };
@@ -183,6 +183,122 @@ function allLegalMoves(state: ChessState): ChessMove[] {
     }
   }
   return moves;
+}
+
+const PIECE_VALUE: Record<ChessKind, number> = { pawn: 100, knight: 320, bishop: 335, rook: 500, queen: 900, king: 0 };
+const CHESS_MATE_SCORE = 100_000;
+
+function chessEvaluation(state: ChessState): number {
+  let score = 0;
+  let whiteBishops = 0;
+  let blackBishops = 0;
+  const queenStillOnBoard = state.board.some((row) => row.some((piece) => piece?.kind === 'queen'));
+  for (let row = 0; row < 8; row++) for (let col = 0; col < 8; col++) {
+    const piece = state.board[row][col];
+    if (!piece) continue;
+    const sign = piece.player === 2 ? 1 : -1;
+    const center = 7 - Math.abs(3.5 - row) - Math.abs(3.5 - col);
+    let positional = 0;
+    if (piece.kind === 'knight' || piece.kind === 'bishop') positional = center * (piece.kind === 'knight' ? 5 : 3);
+    if (piece.kind === 'pawn') {
+      const advance = piece.player === 1 ? 6 - row : row - 1;
+      positional = advance * 5 + center * 1.5;
+    }
+    if (piece.kind === 'king' && queenStillOnBoard) positional = -center * 3;
+    score += sign * (PIECE_VALUE[piece.kind] + positional);
+    if (piece.kind === 'bishop') {
+      if (piece.player === 1) whiteBishops++;
+      else blackBishops++;
+    }
+  }
+  if (whiteBishops >= 2) score -= 28;
+  if (blackBishops >= 2) score += 28;
+  if (isChessKingInCheck(state.board, 1)) score += 24;
+  if (isChessKingInCheck(state.board, 2)) score -= 24;
+  return score;
+}
+
+function orderChessMoves(state: ChessState, moves: ChessMove[]): ChessMove[] {
+  return [...moves].sort((a, b) => moveOrderScore(state, b) - moveOrderScore(state, a));
+}
+
+function moveOrderScore(state: ChessState, move: ChessMove): number {
+  const piece = state.board[move.from[0]][move.from[1]];
+  const target = state.board[move.to[0]][move.to[1]];
+  if (!piece) return 0;
+  const enPassantCapture = piece.kind === 'pawn' && state.enPassant && sameSquare(state.enPassant, move.to) && move.from[1] !== move.to[1];
+  const captured = target ?? (enPassantCapture ? { player: opposite(piece.player), kind: 'pawn' as const } : null);
+  const promotion = piece.kind === 'pawn' && (move.to[0] === 0 || move.to[0] === 7);
+  const center = 7 - Math.abs(3.5 - move.to[0]) - Math.abs(3.5 - move.to[1]);
+  return (captured ? 1_000 + PIECE_VALUE[captured.kind] * 10 - PIECE_VALUE[piece.kind] : 0) + (promotion ? 8_000 : 0) + center;
+}
+
+/** Choose a move for the dark side, with bounded search so the UI stays responsive. */
+export function chooseChessAIMove(state: ChessState, difficulty: Difficulty): ChessMove | null {
+  if (state.turn !== 2 || state.winner !== null) return null;
+  const moves = orderChessMoves(state, allLegalMoves(state));
+  if (!moves.length) return null;
+  if (difficulty === 'easy') {
+    const choices = moves.slice(0, Math.max(1, Math.ceil(moves.length / 3)));
+    return choices[Math.floor(Math.random() * choices.length)];
+  }
+
+  const deadline = performance.now() + (difficulty === 'medium' ? 140 : 450);
+  const maxDepth = difficulty === 'medium' ? 2 : 4;
+  let bestMove = moves[0];
+  let timedOut = false;
+  let nodes = 0;
+  const maxNodes = difficulty === 'medium' ? 700 : 4_000;
+
+  const search = (position: ChessState, depth: number, alpha: number, beta: number, ply: number): number => {
+    if (performance.now() >= deadline || nodes >= maxNodes) {
+      timedOut = true;
+      return chessEvaluation(position);
+    }
+    nodes++;
+    const legal = allLegalMoves(position);
+    if (legal.length === 0) {
+      if (!isChessKingInCheck(position.board, position.turn)) return 0;
+      return position.turn === 2 ? -CHESS_MATE_SCORE + ply : CHESS_MATE_SCORE - ply;
+    }
+    if (depth === 0) return chessEvaluation(position);
+
+    const ordered = orderChessMoves(position, legal);
+    if (position.turn === 2) {
+      let value = -Infinity;
+      for (const move of ordered) {
+        value = Math.max(value, search(applyCore(position, move), depth - 1, alpha, beta, ply + 1));
+        alpha = Math.max(alpha, value);
+        if (beta <= alpha || timedOut) break;
+      }
+      return value;
+    }
+    let value = Infinity;
+    for (const move of ordered) {
+      value = Math.min(value, search(applyCore(position, move), depth - 1, alpha, beta, ply + 1));
+      beta = Math.min(beta, value);
+      if (beta <= alpha || timedOut) break;
+    }
+    return value;
+  };
+
+  for (let depth = 1; depth <= maxDepth && !timedOut; depth++) {
+    let iterationBest = bestMove;
+    let iterationValue = -Infinity;
+    let alpha = -Infinity;
+    let completed = true;
+    for (const move of moves) {
+      const value = search(applyCore(state, move), depth - 1, alpha, Infinity, 1);
+      if (timedOut) { completed = false; break; }
+      if (value > iterationValue) {
+        iterationValue = value;
+        iterationBest = move;
+      }
+      alpha = Math.max(alpha, iterationValue);
+    }
+    if (completed) bestMove = iterationBest;
+  }
+  return bestMove;
 }
 
 export function getLegalChessMoves(state: ChessState, from: ChessSquare): ChessMove[] {

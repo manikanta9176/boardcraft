@@ -60,7 +60,7 @@ import {
 import { MORRIS_TOPOLOGIES, MorrisVariantId } from './games/morris/topologies';
 import { GAMES, getDefaultGameMode, getGameModes } from './games/registry';
 import { ArcadeState, createArcadeState, isValidArcadeState, save2048BestScore } from './games/arcade';
-import { savePartyBest } from './games/partyGames';
+import { applyChessMove, chooseChessAIMove } from './games/chess';
 import { ArcadeBoard } from './components/ArcadeBoard';
 import {
   ReversiState,
@@ -126,14 +126,6 @@ function createInitialGameState(id: GameId): AnyGameState {
     case 'minesweeper':
     case 'word-guess':
     case 'chess':
-    case 'ludo':
-    case 'ashta-chamma':
-    case 'carrom':
-    case 'tambola':
-    case 'dice-duel':
-    case 'yahtzee':
-    case 'snake':
-    case 'pocket-racer':
       return { kind: 'arcade', data: createArcadeState(id) };
   }
 }
@@ -868,27 +860,21 @@ export function App() {
       updated = { ...next, best: current.data.best };
     }
     if (updated.gameId === '2048') save2048BestScore(updated.best);
-    if (updated.gameId === 'snake') savePartyBest('snake', updated.best);
-    if (updated.gameId === 'pocket-racer') savePartyBest('pocket-racer', updated.best);
     const nextState: AnyGameState = { kind: 'arcade', data: updated };
     if (recordUndo) pushState(nextState);
     else {
-      if (history.length === 0 && (updated.gameId === 'snake' || updated.gameId === 'pocket-racer')) {
-        setHistory([current]);
-      }
       gameStateRef.current = nextState;
       setGameState(nextState);
     }
     if (current.data.winner === null && updated.winner !== null) sound.win();
     else if (updated.gameId === 'minesweeper' && updated.status === 'lost') sound.capture();
     else if (updated.gameId === '2048' && current.data.gameId === '2048' && updated.score > current.data.score) sound.move();
-    else if (updated.gameId === 'snake' && current.data.gameId === 'snake' && updated.score > current.data.score) sound.capture();
-    else if (updated.gameId === 'pocket-racer' && updated.status === 'crashed') sound.capture();
-    else if (updated.gameId === 'carrom' && current.data.gameId === 'carrom' && updated.shots > current.data.shots) {
-      if (updated.scores[1] + updated.scores[2] > current.data.scores[1] + current.data.scores[2]) sound.capture();
+    else if (updated.gameId === 'chess' && current.data.gameId === 'chess' && updated.lastMove) {
+      const [row, col] = updated.lastMove.to;
+      if (current.data.board[row][col] || (current.data.board[updated.lastMove.from[0]][updated.lastMove.from[1]]?.kind === 'pawn' && updated.lastMove.from[1] !== col)) sound.capture();
       else sound.move();
     } else if (recordUndo) sound.place();
-  }, [history.length, pushState]);
+  }, [pushState]);
 
   const handleUndo = () => {
     if (history.length === 0 || aiThinking || mode === 'online') return;
@@ -994,6 +980,17 @@ export function App() {
           else if (updated.lastClaimedBoxes.length > 0) sound.mill();
           else sound.place();
           nextState = { kind: 'dots-and-boxes', data: updated };
+        }
+      } else if (gameState.kind === 'arcade' && gameState.data.gameId === 'chess') {
+        const move = chooseChessAIMove(gameState.data, difficulty);
+        if (move) {
+          const updated = applyChessMove(gameState.data, move);
+          if (updated !== gameState.data) {
+            if (updated.winner !== null) sound.win();
+            else if (gameState.data.board[move.to[0]][move.to[1]] || (gameState.data.board[move.from[0]][move.from[1]]?.kind === 'pawn' && move.from[1] !== move.to[1])) sound.capture();
+            else sound.move();
+            nextState = { kind: 'arcade', data: updated };
+          }
         }
       }
 
@@ -1201,24 +1198,13 @@ export function App() {
           const p2 = data.board.flat().filter((piece) => piece?.player === 2).length;
           return { p1Metric: { value: String(p1), label: 'pieces' } satisfies PlayerMetric, p2Metric: { value: String(p2), label: 'pieces' } satisfies PlayerMetric, statusHint: data.status === 'check' ? 'Check — protect your king' : data.winner === null ? 'Select one of your pieces, then choose a highlighted square' : undefined, gameOverSubtitle: data.status === 'stalemate' ? 'No legal moves · Stalemate' : 'Checkmate' };
         }
-        if (data.gameId === 'ludo' || data.gameId === 'ashta-chamma') {
-          const finish = data.trackLength + 5;
-          return { p1Metric: { value: String(data.tokens[1].filter((step) => step === finish).length), label: 'home' } satisfies PlayerMetric, p2Metric: { value: String(data.tokens[2].filter((step) => step === finish).length), label: 'home' } satisfies PlayerMetric, statusHint: data.die === null ? 'Roll to move a token' : data.die !== null && (data.gameId === 'ludo' ? data.die !== 6 : data.die !== 4 && data.die !== 8) && data.tokens[data.turn].every((step) => step < 0) ? 'You need a special roll to bring a token out' : 'Choose one of your highlighted tokens', gameOverSubtitle: '' };
-        }
-        if (data.gameId === 'carrom') return { p1Metric: { value: String(data.scores[1]), label: 'points' } satisfies PlayerMetric, p2Metric: { value: String(data.scores[2]), label: 'points' } satisfies PlayerMetric, statusHint: 'Drag back from the striker, then release toward the coins', gameOverSubtitle: `Final score: ${data.scores[1]} – ${data.scores[2]}` };
-        if (data.gameId === 'tambola') return { p1Metric: { value: String(data.scores[1]), label: 'rows' } satisfies PlayerMetric, p2Metric: { value: String(data.scores[2]), label: 'rows' } satisfies PlayerMetric, statusHint: `Ball ${data.called.length} of 90 · Player ${data.turn} calls next`, gameOverSubtitle: '' };
-        if (data.gameId === 'dice-duel') return { p1Metric: { value: String(data.scores[1]), label: 'points', detail: data.turn === 1 ? `+${data.turnScore} this turn` : undefined } satisfies PlayerMetric, p2Metric: { value: String(data.scores[2]), label: 'points', detail: data.turn === 2 ? `+${data.turnScore} this turn` : undefined } satisfies PlayerMetric, statusHint: `First to ${data.goal} points wins`, gameOverSubtitle: `Final score: ${data.scores[1]} – ${data.scores[2]}` };
-        if (data.gameId === 'yahtzee') {
-          const total = Object.values(data.scores).reduce((sum, score) => sum + (score ?? 0), 0);
-          return { p1Metric: { value: String(total), label: 'points', detail: `${Object.keys(data.scores).length}/13 rounds` } satisfies PlayerMetric, p2Metric: { value: '—', label: 'solo' } satisfies PlayerMetric, statusHint: undefined, gameOverSubtitle: '' };
-        }
-        const score = data.gameId === '2048' || data.gameId === 'snake' || data.gameId === 'pocket-racer'
+        const score = data.gameId === '2048'
           ? data.score
           : data.gameId === 'minesweeper'
             ? data.board.flat().filter((tile) => tile.revealed && !tile.mine).length
-            : data.gameId === 'word-guess' ? data.guesses.length : 0;
+            : data.guesses.length;
         return {
-          p1Metric: { value: String(score), label: 'score', detail: data.gameId === 'snake' || data.gameId === 'pocket-racer' ? `Best ${data.best}` : undefined } satisfies PlayerMetric,
+          p1Metric: { value: String(score), label: 'score' } satisfies PlayerMetric,
           p2Metric: { value: '—', label: 'solo' } satisfies PlayerMetric,
           statusHint: undefined,
           gameOverSubtitle: '',
@@ -1336,7 +1322,7 @@ export function App() {
               musicTrack={musicTrack}
               onToggleMusic={toggleMusic}
               onSelectMusicTrack={selectMusicTrack}
-              canUndo={history.length > 0 && !aiThinking && mode !== 'online' && !(gameState.kind === 'arcade' && ['word-guess', 'snake', 'pocket-racer'].includes(gameState.data.gameId))}
+              canUndo={history.length > 0 && !aiThinking && mode !== 'online' && !(gameState.kind === 'arcade' && gameState.data.gameId === 'word-guess')}
               canReset={mode !== 'online' || isHost}
               onUndo={handleUndo}
               onReset={() => resetGame(activeGameId)}
@@ -1411,7 +1397,7 @@ export function App() {
                   <DotsBoxesBoard state={gameState.data} theme={theme} disabled={humanDisabled} onDrawEdge={handleDotsEdge} />
                 )}
                 {gameState.kind === 'arcade' && (
-                  <ArcadeBoard state={gameState.data} theme={theme} onStateChange={handleArcadeStateChange} onRestart={() => resetGame(activeGameId)} />
+                  <ArcadeBoard state={gameState.data} theme={theme} disabled={humanDisabled} onStateChange={handleArcadeStateChange} onRestart={() => resetGame(activeGameId)} />
                 )}
               </div>
             </main>

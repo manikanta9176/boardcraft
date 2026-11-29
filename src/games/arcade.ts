@@ -1,9 +1,7 @@
 import { GameId, Player } from '../types/game';
 import { ChessState, createChessState } from './chess';
-import { RaceState, createRaceState } from './raceGames';
-import { CarromState, createCarromState, createDiceDuelState, createRacerState, createSnakeState, createTambolaState, createYahtzeeState, DiceDuelState, RacerState, SnakeState, TambolaState, YahtzeeState } from './partyGames';
 
-export type ArcadeGameId = '2048' | 'minesweeper' | 'word-guess' | 'chess' | 'ludo' | 'ashta-chamma' | 'carrom' | 'tambola' | 'dice-duel' | 'yahtzee' | 'snake' | 'pocket-racer';
+export type ArcadeGameId = '2048' | 'minesweeper' | 'word-guess' | 'chess';
 type ArcadeBase = { turn: Player; winner: Player | 'draw' | null };
 
 export type Tile2048State = ArcadeBase & {
@@ -32,7 +30,7 @@ export type WordGuessState = ArcadeBase & {
   status: 'playing' | 'won' | 'lost';
 };
 
-export type ArcadeState = Tile2048State | MinesweeperState | WordGuessState | ChessState | RaceState | CarromState | DiceDuelState | RacerState | SnakeState | TambolaState | YahtzeeState;
+export type ArcadeState = Tile2048State | MinesweeperState | WordGuessState | ChessState;
 export type Move2048 = 'up' | 'right' | 'down' | 'left';
 
 const FOUR = 4;
@@ -143,13 +141,6 @@ export function createArcadeState(gameId: GameId): ArcadeState {
     return { gameId: 'word-guess', target: WORDS[index], guesses: [], current: '', status: 'playing', turn: 1, winner: null };
   }
   if (gameId === 'chess') return createChessState();
-  if (gameId === 'ludo' || gameId === 'ashta-chamma') return createRaceState(gameId);
-  if (gameId === 'carrom') return createCarromState();
-  if (gameId === 'tambola') return createTambolaState();
-  if (gameId === 'dice-duel') return createDiceDuelState();
-  if (gameId === 'yahtzee') return createYahtzeeState();
-  if (gameId === 'snake') return createSnakeState();
-  if (gameId === 'pocket-racer') return createRacerState();
   throw new Error(`Unsupported arcade game: ${gameId}`);
 }
 
@@ -325,29 +316,6 @@ export function isValidArcadeState(value: unknown): value is ArcadeState {
     case 'chess':
       return Array.isArray(value.board) && value.board.length === 8 && value.board.every((row) => Array.isArray(row) && row.length === 8 && row.every((piece) => piece === null || (isRecord(piece) && (piece.player === 1 || piece.player === 2) && ['king', 'queen', 'rook', 'bishop', 'knight', 'pawn'].includes(String(piece.kind))))) &&
         ['playing', 'check', 'checkmate', 'stalemate'].includes(String(value.status)) && isRecord(value.castling) && isRecord(value.castling[1]) && isRecord(value.castling[2]) && isPairOrNull(value.enPassant) && (value.lastMove === null || isRecord(value.lastMove));
-    case 'ludo':
-    case 'ashta-chamma':
-      return isRecord(value.tokens) && Array.isArray(value.tokens[1]) && value.tokens[1].length === 4 && value.tokens[1].every((step) => isNumber(step, -1, 57)) && Array.isArray(value.tokens[2]) && value.tokens[2].length === 4 && value.tokens[2].every((step) => isNumber(step, -1, 57)) &&
-        value.trackLength === (value.gameId === 'ludo' ? 52 : 28) && (value.die === null || isNumber(value.die, 1, 8)) && typeof value.lastCapture === 'boolean';
-    case 'snake':
-      return Array.isArray(value.body) && value.body.length >= 2 && value.body.every((cell) => isPair(cell, 2) && cell[0] < 18 && cell[1] < 18) && isPair(value.food, 2) && value.food[0] < 18 && value.food[1] < 18 &&
-        ['up', 'right', 'down', 'left'].includes(String(value.direction)) && isNumber(value.score) && isNumber(value.best, value.score) && ['playing', 'lost'].includes(String(value.status));
-    case 'pocket-racer':
-      return isNumber(value.lane, 0, 2) && Array.isArray(value.road) && value.road.length === 8 && value.road.every((row) => Array.isArray(row) && row.length === 3 && row.every((cell) => cell === 0 || cell === 1)) &&
-        isNumber(value.score) && isNumber(value.best, value.score) && ['playing', 'crashed'].includes(String(value.status));
-    case 'dice-duel':
-      return isRecord(value.scores) && isNumber(value.scores[1]) && isNumber(value.scores[2]) && isNumber(value.turnScore) && (value.die === null || isNumber(value.die, 1, 6)) && value.goal === 50;
-    case 'yahtzee':
-      return Array.isArray(value.dice) && value.dice.length === 5 && value.dice.every((die) => isNumber(die, 0, 6)) && Array.isArray(value.held) && value.held.length === 5 && value.held.every((held) => typeof held === 'boolean') && isNumber(value.rollsLeft, 0, 3) && isRecord(value.scores) && Object.values(value.scores).every((score) => isNumber(score)) && ['playing', 'complete'].includes(String(value.status));
-    case 'tambola': {
-      const tickets = value.tickets;
-      const rowClaims = value.rowClaims;
-      return isRecord(tickets) && [1, 2].every((player) => Array.isArray(tickets[player]) && tickets[player].length === 3 && (tickets[player] as unknown[]).every((row) => Array.isArray(row) && row.length === 9 && row.every((cell) => cell === null || isNumber(cell, 1, 90)))) &&
-        Array.isArray(value.called) && value.called.length <= 90 && value.called.every((number) => isNumber(number, 1, 90)) && isRecord(value.scores) && isNumber(value.scores[1]) && isNumber(value.scores[2]) && isRecord(rowClaims) && [1, 2].every((player) => Array.isArray(rowClaims[player]) && rowClaims[player].length === 3 && (rowClaims[player] as unknown[]).every((claim) => typeof claim === 'boolean')) && ['playing', 'complete'].includes(String(value.status));
-    }
-    case 'carrom':
-      return Array.isArray(value.discs) && value.discs.length === 14 && value.discs.every((disc) => isRecord(disc) && typeof disc.id === 'string' && (disc.owner === 1 || disc.owner === 2 || disc.owner === 'queen' || disc.owner === 'striker') && [disc.x, disc.y, disc.vx, disc.vy].every((item) => typeof item === 'number' && Number.isFinite(item)) && typeof disc.pocketed === 'boolean') &&
-        isRecord(value.scores) && isNumber(value.scores[1]) && isNumber(value.scores[2]) && isNumber(value.shots) && ['playing', 'complete'].includes(String(value.status)) && (value.lastShot === null || value.lastShot === 'clean' || value.lastShot === 'foul');
     default:
       return false;
   }

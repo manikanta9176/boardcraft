@@ -16,13 +16,14 @@ import {
   typeWordLetter,
 } from '../games/arcade';
 import { ThemePalette } from '../types/game';
-import { ExtraGamesBoard } from './ExtraGamesBoard';
+import { ChessBoard } from './ChessBoard';
 
 interface ArcadeBoardProps {
   state: ArcadeState;
   theme: ThemePalette;
   onStateChange: (state: ArcadeState, recordUndo?: boolean) => void;
   onRestart: () => void;
+  disabled?: boolean;
 }
 
 const DIRECTIONS: { id: Move2048; icon: React.FC<{ className?: string }>; label: string }[] = [
@@ -261,9 +262,10 @@ const WordGuess: React.FC<{ state: WordGuessState; theme: ThemePalette; onChange
   );
 };
 
-export const ArcadeBoard: React.FC<ArcadeBoardProps> = ({ state, theme, onStateChange, onRestart }) => {
+export const ArcadeBoard: React.FC<ArcadeBoardProps> = ({ state, theme, onStateChange, onRestart, disabled = false }) => {
   if (state.gameId === '2048') return <Tiles2048 state={state} theme={theme} onChange={onStateChange} onRestart={onRestart} />;
   if (state.gameId === 'minesweeper') return <Minesweeper state={state} theme={theme} onChange={onStateChange} onRestart={onRestart} />;
   if (state.gameId === 'word-guess') return <WordGuess state={state} theme={theme} onChange={onStateChange} onRestart={onRestart} />;
-  return <ExtraGamesBoard state={state} theme={theme} onChange={onStateChange} onRestart={onRestart} />;
+  if (state.gameId === 'chess') return <ChessBoard state={state} theme={theme} disabled={disabled} onChange={onStateChange} />;
+  return null;
 };

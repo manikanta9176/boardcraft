@@ -17,17 +17,9 @@ export type GameId =
   | '2048'
   | 'minesweeper'
   | 'word-guess'
-  | 'chess'
-  | 'ludo'
-  | 'ashta-chamma'
-  | 'carrom'
-  | 'tambola'
-  | 'dice-duel'
-  | 'yahtzee'
-  | 'snake'
-  | 'pocket-racer';
+  | 'chess';
 
-export type GameCategory = 'morris' | 'classic' | 'tabletop' | 'arcade';
+export type GameCategory = 'morris' | 'classic' | 'arcade';
 
 export interface GameMeta {
   id: GameId;
