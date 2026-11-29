@@ -192,6 +192,7 @@ function chessEvaluation(state: ChessState): number {
   let score = 0;
   let whiteBishops = 0;
   let blackBishops = 0;
+  const pawnFiles: Record<Player, number[]> = { 1: Array(8).fill(0), 2: Array(8).fill(0) };
   const queenStillOnBoard = state.board.some((row) => row.some((piece) => piece?.kind === 'queen'));
   for (let row = 0; row < 8; row++) for (let col = 0; col < 8; col++) {
     const piece = state.board[row][col];
@@ -202,7 +203,8 @@ function chessEvaluation(state: ChessState): number {
     if (piece.kind === 'knight' || piece.kind === 'bishop') positional = center * (piece.kind === 'knight' ? 5 : 3);
     if (piece.kind === 'pawn') {
       const advance = piece.player === 1 ? 6 - row : row - 1;
-      positional = advance * 5 + center * 1.5;
+      positional = advance * 7 + center * 2;
+      pawnFiles[piece.player][col]++;
     }
     if (piece.kind === 'king' && queenStillOnBoard) positional = -center * 3;
     score += sign * (PIECE_VALUE[piece.kind] + positional);
@@ -213,6 +215,23 @@ function chessEvaluation(state: ChessState): number {
   }
   if (whiteBishops >= 2) score -= 28;
   if (blackBishops >= 2) score += 28;
+  // Reward healthy pawn structure and discourage doubled or isolated pawns.
+  for (const player of [1, 2] as const) {
+    const sign = player === 2 ? 1 : -1;
+    for (let col = 0; col < 8; col++) {
+      const count = pawnFiles[player][col];
+      if (count > 1) score -= sign * (count - 1) * 16;
+      if (count && pawnFiles[player][Math.max(0, col - 1)] === 0 && pawnFiles[player][Math.min(7, col + 1)] === 0) score -= sign * 10;
+    }
+  }
+  // Rooks thrive on open files; kings should leave the center once queens are traded.
+  for (let col = 0; col < 8; col++) {
+    if (pawnFiles[1][col] + pawnFiles[2][col] > 0) continue;
+    for (let row = 0; row < 8; row++) {
+      const piece = state.board[row][col];
+      if (piece?.kind === 'rook') score += (piece.player === 2 ? 1 : -1) * 14;
+    }
+  }
   if (isChessKingInCheck(state.board, 1)) score += 24;
   if (isChessKingInCheck(state.board, 2)) score -= 24;
   return score;
@@ -239,16 +258,24 @@ export function chooseChessAIMove(state: ChessState, difficulty: Difficulty): Ch
   const moves = orderChessMoves(state, allLegalMoves(state));
   if (!moves.length) return null;
   if (difficulty === 'easy') {
-    const choices = moves.slice(0, Math.max(1, Math.ceil(moves.length / 3)));
-    return choices[Math.floor(Math.random() * choices.length)];
+    // Even the relaxed opponent spots immediate wins, hanging pieces, and checks.
+    const scored = moves.map((move) => {
+      const next = applyCore(state, move);
+      const target = state.board[move.to[0]][move.to[1]];
+      const givesCheck = isChessKingInCheck(next.board, next.turn);
+      return { move, score: chessEvaluation(next) + (target ? PIECE_VALUE[target.kind] * 0.8 : 0) + (givesCheck ? 24 : 0) };
+    });
+    scored.sort((a, b) => b.score - a.score);
+    const top = scored.slice(0, Math.max(2, Math.ceil(scored.length * 0.28)));
+    return top[Math.floor(Math.random() * top.length)].move;
   }
 
-  const deadline = performance.now() + (difficulty === 'medium' ? 140 : 450);
-  const maxDepth = difficulty === 'medium' ? 2 : 4;
+  const deadline = performance.now() + (difficulty === 'medium' ? 260 : 700);
+  const maxDepth = difficulty === 'medium' ? 3 : 6;
   let bestMove = moves[0];
   let timedOut = false;
   let nodes = 0;
-  const maxNodes = difficulty === 'medium' ? 700 : 4_000;
+  const maxNodes = difficulty === 'medium' ? 2_500 : 10_000;
 
   const search = (position: ChessState, depth: number, alpha: number, beta: number, ply: number): number => {
     if (performance.now() >= deadline || nodes >= maxNodes) {

@@ -262,6 +262,24 @@ function evaluateCheckers(state: CheckersState, aiPlayer: Player): number {
       // Back row protection
       if ((p.player === 1 && r === 7) || (p.player === 2 && r === 0)) val += 8;
 
+      // Men close to promotion are harder to stop; kings are strongest near the edges.
+      if (p.king && (c === 0 || c === 7)) val += 7;
+      if (!p.king) {
+        const forward = p.player === 1 ? -1 : 1;
+        const promotionDistance = p.player === 1 ? r : 7 - r;
+        val += Math.max(0, 5 - promotionDistance) * 3;
+        // Penalize a piece that can be jumped immediately, unless the landing square is occupied.
+        for (const dc of [-1, 1]) {
+          const enemyRow = r + forward;
+          const enemyCol = c - dc;
+          const landingRow = r - forward;
+          const landingCol = c + dc;
+          if (enemyRow < 0 || enemyRow >= CHECKERS_SIZE || enemyCol < 0 || enemyCol >= CHECKERS_SIZE || landingRow < 0 || landingRow >= CHECKERS_SIZE || landingCol < 0 || landingCol >= CHECKERS_SIZE) continue;
+          const enemy = state.board[enemyRow][enemyCol];
+          if (enemy && enemy.player !== p.player && (enemy.king || (enemy.player === 1 ? -1 : 1) === -forward) && !state.board[landingRow][landingCol]) val -= 34;
+        }
+      }
+
       score += p.player === aiPlayer ? val : -val;
     }
   }

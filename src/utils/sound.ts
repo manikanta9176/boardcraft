@@ -82,6 +82,29 @@ class SoundEngine {
     this.tone(587.33, 0.24, 'triangle', 0.04, 0.15, 587.33, 3000);
     this.tone(783.99, 0.36, 'sine', 0.038, 0.23, 783.99, 3200);
   }
+
+  draw() {
+    this.tone(392, 0.18, 'triangle', 0.035, 0, 349, 2000);
+    this.tone(349.23, 0.26, 'sine', 0.03, 0.12, 293.66, 1800);
+  }
+
+  check() {
+    this.tone(740, 0.1, 'triangle', 0.038, 0, 622, 2500);
+    this.tone(622, 0.12, 'sine', 0.026, 0.09, 554, 2200);
+  }
+
+  score() {
+    this.tone(523.25, 0.095, 'sine', 0.028, 0, 523.25, 2400);
+    this.tone(659.25, 0.12, 'triangle', 0.025, 0.065, 659.25, 2500);
+  }
+
+  tap() {
+    this.tone(540, 0.045, 'sine', 0.015, 0, 440, 1800);
+  }
+
+  invalid() {
+    this.tone(210, 0.085, 'triangle', 0.022, 0, 170, 1000);
+  }
 }
 
 export const sound = new SoundEngine();

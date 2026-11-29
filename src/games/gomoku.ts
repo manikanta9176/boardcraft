@@ -162,8 +162,7 @@ export function chooseGomokuAIMove(state: GomokuState, difficulty: Difficulty): 
     return candidates[Math.floor(Math.random() * candidates.length)];
   }
 
-  let bestScore = -Infinity;
-  let bestMoves: [number, number][] = [];
+  const ranked: { move: [number, number]; score: number }[] = [];
 
   for (const [r, c] of candidates) {
     const attack = evaluatePoint(state.board, r, c, aiPlayer);
@@ -180,13 +179,25 @@ export function chooseGomokuAIMove(state: GomokuState, difficulty: Difficulty): 
             ? attack * 1.15 + defense * 1.05 + centerBias
             : attack + defense * 0.9 + centerBias;
 
-    if (score > bestScore) {
-      bestScore = score;
-      bestMoves = [[r, c]];
-    } else if (score === bestScore) {
-      bestMoves.push([r, c]);
+    ranked.push({ move: [r, c], score });
+  }
+  // Look one reply deeper at the most promising shapes. This catches forks and
+  // prevents the AI from making a locally attractive move that loses at once.
+  if (difficulty === 'hard' && ranked.length > 1) {
+    const shortlist = ranked.sort((a, b) => b.score - a.score).slice(0, 12);
+    for (const candidate of shortlist) {
+      const [r, c] = candidate.move;
+      const board = state.board.map((line) => [...line]);
+      board[r][c] = aiPlayer;
+      const replies = getCandidateCells(board);
+      let strongestReply = 0;
+      for (const [replyRow, replyCol] of replies) {
+        strongestReply = Math.max(strongestReply, evaluatePoint(board, replyRow, replyCol, opp));
+      }
+      candidate.score -= strongestReply * 0.82;
     }
   }
-
-  return bestMoves[Math.floor(Math.random() * bestMoves.length)];
+  const bestScore = Math.max(...ranked.map((entry) => entry.score));
+  const bestMoves = ranked.filter((entry) => entry.score >= bestScore - Math.max(1, Math.abs(bestScore) * 0.015));
+  return bestMoves[Math.floor(Math.random() * bestMoves.length)].move;
 }

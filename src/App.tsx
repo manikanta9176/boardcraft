@@ -519,7 +519,8 @@ export function App() {
           gameStateRef.current = result.next;
           setHistory((historyItems) => [...historyItems, current]);
           setGameState(result.next);
-          if (result.soundEvent === 'win') sound.win();
+          if (result.next.kind === 'arcade' && result.next.data.gameId === 'chess' && result.next.data.status === 'check') sound.check();
+          else if (result.soundEvent === 'win') result.next.data.winner === 'draw' ? sound.draw() : sound.win();
           else if (result.soundEvent === 'mill') sound.mill();
           else if (result.soundEvent === 'capture') sound.capture();
           else if (result.soundEvent === 'move') sound.move();
@@ -866,12 +867,13 @@ export function App() {
       gameStateRef.current = nextState;
       setGameState(nextState);
     }
-    if (current.data.winner === null && updated.winner !== null) sound.win();
+    if (current.data.winner === null && updated.winner !== null) updated.winner === 'draw' ? sound.draw() : sound.win();
     else if (updated.gameId === 'minesweeper' && updated.status === 'lost') sound.capture();
     else if (updated.gameId === '2048' && current.data.gameId === '2048' && updated.score > current.data.score) sound.move();
     else if (updated.gameId === 'chess' && current.data.gameId === 'chess' && updated.lastMove) {
       const [row, col] = updated.lastMove.to;
-      if (current.data.board[row][col] || (current.data.board[updated.lastMove.from[0]][updated.lastMove.from[1]]?.kind === 'pawn' && updated.lastMove.from[1] !== col)) sound.capture();
+      if (updated.status === 'check') sound.check();
+      else if (current.data.board[row][col] || (current.data.board[updated.lastMove.from[0]][updated.lastMove.from[1]]?.kind === 'pawn' && updated.lastMove.from[1] !== col)) sound.capture();
       else sound.move();
     } else if (recordUndo) sound.place();
   }, [pushState]);
@@ -924,7 +926,7 @@ export function App() {
         const move = chooseMorrisAIMove(gameState.data, difficulty);
         if (move) {
           const updated = applyMorrisMove(gameState.data, move);
-          if (updated.winner !== null) sound.win();
+          if (updated.winner !== null) updated.winner === 'draw' ? sound.draw() : sound.win();
           else if (updated.phase === 'capture') sound.mill();
           else if (move.type === 'capture') sound.capture();
           else sound.place();
@@ -934,7 +936,7 @@ export function App() {
         const col = chooseConnect4AIMove(gameState.data, difficulty);
         if (col !== null) {
           const updated = applyConnect4Move(gameState.data, col);
-          if (updated.winner !== null) sound.win();
+          if (updated.winner !== null) updated.winner === 'draw' ? sound.draw() : sound.win();
           else sound.place();
           nextState = { kind: 'connect4', data: updated };
         }
@@ -942,7 +944,7 @@ export function App() {
         const move = chooseReversiAIMove(gameState.data, difficulty);
         if (move) {
           const updated = applyReversiMove(gameState.data, move[0], move[1]);
-          if (updated.winner !== null) sound.win();
+          if (updated.winner !== null) updated.winner === 'draw' ? sound.draw() : sound.win();
           else sound.place();
           nextState = { kind: 'reversi', data: updated };
         }
@@ -950,7 +952,7 @@ export function App() {
         const move = chooseCheckersAIMove(gameState.data, difficulty);
         if (move) {
           const updated = applyCheckersStep(gameState.data, move);
-          if (updated.winner !== null) sound.win();
+          if (updated.winner !== null) updated.winner === 'draw' ? sound.draw() : sound.win();
           else if (move.captured) sound.capture();
           else sound.move();
           nextState = { kind: 'checkers', data: updated };
@@ -959,7 +961,7 @@ export function App() {
         const pit = chooseMancalaAIMove(gameState.data, difficulty);
         if (pit !== null) {
           const updated = applyMancalaMove(gameState.data, pit);
-          if (updated.winner !== null) sound.win();
+          if (updated.winner !== null) updated.winner === 'draw' ? sound.draw() : sound.win();
           else if (updated.lastCaptured) sound.capture();
           else sound.place();
           nextState = { kind: 'mancala', data: updated };
@@ -968,7 +970,7 @@ export function App() {
         const move = chooseGomokuAIMove(gameState.data, difficulty);
         if (move) {
           const updated = applyGomokuMove(gameState.data, move[0], move[1]);
-          if (updated.winner !== null) sound.win();
+          if (updated.winner !== null) updated.winner === 'draw' ? sound.draw() : sound.win();
           else sound.place();
           nextState = { kind: 'gomoku', data: updated };
         }
@@ -976,7 +978,7 @@ export function App() {
         const edge = chooseDotsBoxesAIMove(gameState.data, difficulty);
         if (edge) {
           const updated = applyDotsEdgeMove(gameState.data, edge);
-          if (updated.winner !== null) sound.win();
+          if (updated.winner !== null) updated.winner === 'draw' ? sound.draw() : sound.win();
           else if (updated.lastClaimedBoxes.length > 0) sound.mill();
           else sound.place();
           nextState = { kind: 'dots-and-boxes', data: updated };
@@ -986,7 +988,7 @@ export function App() {
         if (move) {
           const updated = applyChessMove(gameState.data, move);
           if (updated !== gameState.data) {
-            if (updated.winner !== null) sound.win();
+            if (updated.winner !== null) updated.winner === 'draw' ? sound.draw() : updated.status === 'checkmate' ? sound.win() : sound.check();
             else if (gameState.data.board[move.to[0]][move.to[1]] || (gameState.data.board[move.from[0]][move.from[1]]?.kind === 'pawn' && move.from[1] !== move.to[1])) sound.capture();
             else sound.move();
             nextState = { kind: 'arcade', data: updated };
@@ -1028,7 +1030,7 @@ export function App() {
     if (gameState.kind !== 'morris') return;
     const updated = applyMorrisMove(gameState.data, move);
     if (updated === gameState.data) return;
-    if (updated.winner !== null) sound.win();
+    if (updated.winner !== null) updated.winner === 'draw' ? sound.draw() : sound.win();
     else if (updated.phase === 'capture') sound.mill();
     else if (move.type === 'capture') sound.capture();
     else if (move.type === 'move') sound.move();
@@ -1040,7 +1042,7 @@ export function App() {
     if (gameState.kind !== 'connect4') return;
     const updated = applyConnect4Move(gameState.data, col);
     if (updated === gameState.data) return;
-    if (updated.winner !== null) sound.win();
+    if (updated.winner !== null) updated.winner === 'draw' ? sound.draw() : sound.win();
     else sound.place();
     pushState({ kind: 'connect4', data: updated }, col);
   };
@@ -1049,7 +1051,7 @@ export function App() {
     if (gameState.kind !== 'reversi') return;
     const updated = applyReversiMove(gameState.data, row, col);
     if (updated === gameState.data) return;
-    if (updated.winner !== null) sound.win();
+    if (updated.winner !== null) updated.winner === 'draw' ? sound.draw() : sound.win();
     else sound.place();
     pushState({ kind: 'reversi', data: updated }, [row, col]);
   };
@@ -1059,7 +1061,7 @@ export function App() {
     const updated = applyCheckersStep(gameState.data, move);
     if (updated === gameState.data) return;
     setCheckersSelected(null);
-    if (updated.winner !== null) sound.win();
+    if (updated.winner !== null) updated.winner === 'draw' ? sound.draw() : sound.win();
     else if (move.captured) sound.capture();
     else sound.move();
     pushState({ kind: 'checkers', data: updated }, move);
@@ -1069,7 +1071,7 @@ export function App() {
     if (gameState.kind !== 'mancala') return;
     const updated = applyMancalaMove(gameState.data, pitIdx);
     if (updated === gameState.data) return;
-    if (updated.winner !== null) sound.win();
+    if (updated.winner !== null) updated.winner === 'draw' ? sound.draw() : sound.win();
     else if (updated.lastCaptured) sound.capture();
     else sound.place();
     pushState({ kind: 'mancala', data: updated }, pitIdx);
@@ -1079,7 +1081,7 @@ export function App() {
     if (gameState.kind !== 'gomoku') return;
     const updated = applyGomokuMove(gameState.data, row, col);
     if (updated === gameState.data) return;
-    if (updated.winner !== null) sound.win();
+    if (updated.winner !== null) updated.winner === 'draw' ? sound.draw() : sound.win();
     else sound.place();
     pushState({ kind: 'gomoku', data: updated }, [row, col]);
   };
@@ -1088,7 +1090,7 @@ export function App() {
     if (gameState.kind !== 'dots-and-boxes') return;
     const updated = applyDotsEdgeMove(gameState.data, edge);
     if (updated === gameState.data) return;
-    if (updated.winner !== null) sound.win();
+    if (updated.winner !== null) updated.winner === 'draw' ? sound.draw() : sound.win();
     else if (updated.lastClaimedBoxes.length > 0) sound.mill();
     else sound.place();
     pushState({ kind: 'dots-and-boxes', data: updated }, edge);

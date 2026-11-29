@@ -183,7 +183,9 @@ function reversiMinimax(
   if (depth === 0 || state.winner !== null) {
     return evaluateReversi(state, aiPlayer);
   }
-  const moves = getLegalReversiMoves(state.board, state.turn);
+  const moves = getLegalReversiMoves(state.board, state.turn).sort((a, b) =>
+    POSITION_WEIGHTS[b[0]][b[1]] - POSITION_WEIGHTS[a[0]][a[1]],
+  );
   const maximizing = state.turn === aiPlayer;
 
   if (maximizing) {
@@ -211,7 +213,7 @@ export function chooseReversiAIMove(state: ReversiState, difficulty: Difficulty)
   if (difficulty === 'easy') {
     return moves[Math.floor(Math.random() * moves.length)];
   }
-  const depth = difficulty === 'medium' ? 2 : 4;
+  const depth = difficulty === 'medium' ? 3 : 5;
   const aiPlayer = state.turn;
   let bestScore = -Infinity;
   let bestMove = moves[0];
