@@ -1,6 +1,6 @@
 # PlayDeck — Board, Arcade & Daily Games
 
-A relaxed, modern game room with **14 focused strategy, arcade, and daily games** in one responsive React + TypeScript app, ready to deploy on Vercel.
+A relaxed, modern game room with **16 focused strategy, arcade, and daily games** in one responsive React + TypeScript app, ready to deploy on Vercel.
 
 ## Included Games
 
@@ -23,6 +23,8 @@ A relaxed, modern game room with **14 focused strategy, arcade, and daily games*
 - **2048** — Slide tiles together, swipe on phones, and keep a saved personal best
 - **Minesweeper** — A compact 9×9 puzzle with a safe first reveal and touch-friendly flag mode
 - **Word Guess** — A five-letter daily puzzle with six tries, keyboard input, and on-screen keys
+- **Sliding Puzzle** — A solvable 15-tile board shuffled only through legal moves
+- **Lights Out** — A 5×5 light-flipping puzzle with a guaranteed solution
 
 ## Features
 - **Play vs AI** (Easy / Medium / Hard), **Local 2-Player** pass-and-play, solo arcade games, or invite a friend to a live match

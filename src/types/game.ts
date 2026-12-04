@@ -17,6 +17,8 @@ export type GameId =
   | '2048'
   | 'minesweeper'
   | 'word-guess'
+  | 'sliding-puzzle'
+  | 'lights-out'
   | 'chess';
 
 export type GameCategory = 'morris' | 'classic' | 'arcade';

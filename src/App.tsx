@@ -125,6 +125,8 @@ function createInitialGameState(id: GameId): AnyGameState {
     case '2048':
     case 'minesweeper':
     case 'word-guess':
+    case 'sliding-puzzle':
+    case 'lights-out':
     case 'chess':
       return { kind: 'arcade', data: createArcadeState(id) };
   }
@@ -1204,9 +1206,14 @@ export function App() {
           ? data.score
           : data.gameId === 'minesweeper'
             ? data.board.flat().filter((tile) => tile.revealed && !tile.mine).length
-            : data.guesses.length;
+            : data.gameId === 'sliding-puzzle' || data.gameId === 'lights-out'
+              ? data.moves
+              : data.gameId === 'word-guess'
+                ? data.guesses.length
+                : 0;
+        const metricLabel = data.gameId === 'sliding-puzzle' || data.gameId === 'lights-out' ? 'moves' : 'score';
         return {
-          p1Metric: { value: String(score), label: 'score' } satisfies PlayerMetric,
+          p1Metric: { value: String(score), label: metricLabel } satisfies PlayerMetric,
           p2Metric: { value: '—', label: 'solo' } satisfies PlayerMetric,
           statusHint: undefined,
           gameOverSubtitle: '',

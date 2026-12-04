@@ -272,4 +272,40 @@ export const GAMES: GameMeta[] = [
       'Watch for repeated letters when a clue appears more than once.',
     ],
   },
+  {
+    id: 'sliding-puzzle',
+    name: 'Sliding Puzzle',
+    shortName: 'Sliding Puzzle',
+    category: 'arcade',
+    tagline: 'Put the numbered tiles back in order',
+    players: 'Solo puzzle',
+    duration: '3–10 min',
+    rules: [
+      'Slide one tile at a time into the empty space next to it.',
+      'Arrange the numbered tiles from 1 to 15, leaving the empty space in the bottom-right corner.',
+      'Every new board is shuffled with legal moves, so it can always be solved.',
+    ],
+    tips: [
+      'Build the top rows first, then work across the bottom two rows.',
+      'Leave room to cycle the final tiles into place.',
+    ],
+  },
+  {
+    id: 'lights-out',
+    name: 'Lights Out',
+    shortName: 'Lights Out',
+    category: 'arcade',
+    tagline: 'Switch off every light with a chain of clever presses',
+    players: 'Solo puzzle',
+    duration: '2–6 min',
+    rules: [
+      'Press any light to flip it and its orthogonal neighbors.',
+      'The goal is to turn off all 25 lights on the 5×5 board.',
+      'Every new layout is created from a sequence of valid presses, so a solution exists.',
+    ],
+    tips: [
+      'Presses can cancel one another, so track which rows are changing together.',
+      'A light that remains on can be cleared by pressing the cell directly above it.',
+    ],
+  },
 ];

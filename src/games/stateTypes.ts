@@ -46,6 +46,8 @@ export function createInitialGameState(id: GameId): AnyGameState {
     case '2048':
     case 'minesweeper':
     case 'word-guess':
+    case 'sliding-puzzle':
+    case 'lights-out':
     case 'chess':
       return { kind: 'arcade', data: createArcadeState(id) };
   }
