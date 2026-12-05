@@ -7,7 +7,11 @@ import {
   MinesweeperState,
   Tile2048State,
   WordGuessState,
+  SlidingPuzzleState,
+  LightsOutState,
   gradeWordGuess,
+  slidePuzzleTile,
+  toggleLightsOutTile,
   move2048,
   removeWordLetter,
   revealMineTile,
@@ -262,10 +266,107 @@ const WordGuess: React.FC<{ state: WordGuessState; theme: ThemePalette; onChange
   );
 };
 
+const SlidingPuzzle: React.FC<{
+  state: SlidingPuzzleState;
+  theme: ThemePalette;
+  onChange: ArcadeBoardProps['onStateChange'];
+  onRestart: () => void;
+}> = ({ state, theme, onChange, onRestart }) => {
+  const blankIndex = state.board.flat().indexOf(0);
+  const blankRow = Math.floor(blankIndex / 4);
+  const blankCol = blankIndex % 4;
+
+  return (
+    <section className="w-full max-w-[460px] space-y-4" aria-label="Sliding puzzle">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold tracking-tight" style={{ color: theme.textPrimary }}>Sliding Puzzle</h2>
+          <p className="mt-1 text-sm" style={{ color: theme.textSecondary }}>{state.moves} moves</p>
+        </div>
+        <button onClick={onRestart} className="flex min-h-10 items-center gap-2 rounded-full px-3 text-sm font-semibold" style={{ backgroundColor: theme.accentSoft, color: theme.accent }}>
+          <RotateCcw className="h-4 w-4" /> New puzzle
+        </button>
+      </div>
+
+      <div role="group" aria-label="15 puzzle board" className="grid aspect-square w-full grid-cols-4 gap-2 rounded-2xl p-3 sm:gap-3 sm:p-4" style={{ backgroundColor: theme.bgBoardAlt, border: "1px solid " + theme.border }}>
+        {state.board.map((line, row) => line.map((tile, col) => {
+          const canMove = tile !== 0 && Math.abs(row - blankRow) + Math.abs(col - blankCol) === 1 && state.status === 'playing';
+          return (
+            <button
+              key={row + "-" + col}
+              onClick={() => onChange(slidePuzzleTile(state, row, col))}
+              disabled={!canMove}
+              aria-label={tile === 0 ? 'Empty space' : 'Move tile ' + tile + ' into the empty space'}
+              className="flex min-h-0 min-w-0 aspect-square items-center justify-center rounded-xl text-2xl font-bold transition-colors disabled:cursor-default sm:text-3xl"
+              style={{
+                backgroundColor: tile === 0 ? theme.bgApp : theme.bgSurface,
+                color: tile === 0 ? theme.textMuted : theme.textPrimary,
+                border: "1px solid " + (tile !== 0 && canMove ? theme.validHighlight : theme.border),
+                boxShadow: tile !== 0 && canMove ? "0 0 0 2px " + theme.validHighlight + "22" : 'none',
+              }}
+            >
+              {tile || ''}
+            </button>
+          );
+        }))}
+      </div>
+
+      {state.status === 'won'
+        ? <p role="status" className="rounded-xl px-3 py-2 text-center text-sm font-semibold" style={{ backgroundColor: theme.accentSoft, color: theme.accent }}>Solved in {state.moves} moves. Nice work!</p>
+        : <p className="text-center text-sm" style={{ color: theme.textMuted }}>Tap a tile beside the gap to slide it.</p>}
+    </section>
+  );
+};
+
+const LightsOut: React.FC<{
+  state: LightsOutState;
+  theme: ThemePalette;
+  onChange: ArcadeBoardProps['onStateChange'];
+  onRestart: () => void;
+}> = ({ state, theme, onChange, onRestart }) => (
+  <section className="w-full max-w-[460px] space-y-4" aria-label="Lights Out puzzle">
+    <div className="flex items-center justify-between gap-3">
+      <div>
+        <h2 className="text-xl font-bold tracking-tight" style={{ color: theme.textPrimary }}>Lights Out</h2>
+        <p className="mt-1 text-sm" style={{ color: theme.textSecondary }}>{state.moves} moves</p>
+      </div>
+      <button onClick={onRestart} className="flex min-h-10 items-center gap-2 rounded-full px-3 text-sm font-semibold" style={{ backgroundColor: theme.accentSoft, color: theme.accent }}>
+        <RotateCcw className="h-4 w-4" /> New puzzle
+      </button>
+    </div>
+
+    <div role="group" aria-label="Lights Out board" className="grid aspect-square w-full grid-cols-5 gap-2 rounded-2xl p-3 sm:gap-3 sm:p-4" style={{ backgroundColor: theme.bgBoardAlt, border: "1px solid " + theme.border }}>
+      {state.board.map((line, row) => line.map((isOn, col) => (
+        <button
+          key={row + "-" + col}
+          onClick={() => onChange(toggleLightsOutTile(state, row, col))}
+          disabled={state.status !== 'playing'}
+          aria-label={'Row ' + (row + 1) + ', column ' + (col + 1) + ': ' + (isOn ? 'on' : 'off')}
+          aria-pressed={isOn}
+          className="flex min-h-0 min-w-0 aspect-square items-center justify-center rounded-xl border transition-colors disabled:cursor-default"
+          style={{
+            backgroundColor: isOn ? theme.validHighlight : theme.bgSurface,
+            borderColor: isOn ? theme.validHighlight : theme.border,
+            boxShadow: isOn ? "0 0 22px " + theme.validHighlight + "55" : 'none',
+          }}
+        >
+          <span aria-hidden="true" className="block h-3 w-3 rounded-full sm:h-4 sm:w-4" style={{ backgroundColor: isOn ? '#FFFFFF' : theme.boardNode }} />
+        </button>
+      )))}
+    </div>
+
+    {state.status === 'won'
+      ? <p role="status" className="rounded-xl px-3 py-2 text-center text-sm font-semibold" style={{ backgroundColor: theme.accentSoft, color: theme.accent }}>All lights out in {state.moves} moves. Well done!</p>
+      : <p className="text-center text-sm" style={{ color: theme.textMuted }}>Each press flips that light and its orthogonal neighbors.</p>}
+  </section>
+);
+
 export const ArcadeBoard: React.FC<ArcadeBoardProps> = ({ state, theme, onStateChange, onRestart, disabled = false }) => {
   if (state.gameId === '2048') return <Tiles2048 state={state} theme={theme} onChange={onStateChange} onRestart={onRestart} />;
   if (state.gameId === 'minesweeper') return <Minesweeper state={state} theme={theme} onChange={onStateChange} onRestart={onRestart} />;
   if (state.gameId === 'word-guess') return <WordGuess state={state} theme={theme} onChange={onStateChange} onRestart={onRestart} />;
+  if (state.gameId === 'sliding-puzzle') return <SlidingPuzzle state={state} theme={theme} onChange={onStateChange} onRestart={onRestart} />;
+  if (state.gameId === 'lights-out') return <LightsOut state={state} theme={theme} onChange={onStateChange} onRestart={onRestart} />;
   if (state.gameId === 'chess') return <ChessBoard state={state} theme={theme} disabled={disabled} onChange={onStateChange} />;
   return null;
 };

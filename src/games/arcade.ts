@@ -1,7 +1,7 @@
 import { GameId, Player } from '../types/game';
 import { ChessState, createChessState } from './chess';
 
-export type ArcadeGameId = '2048' | 'minesweeper' | 'word-guess' | 'chess';
+export type ArcadeGameId = '2048' | 'minesweeper' | 'word-guess' | 'sliding-puzzle' | 'lights-out' | 'chess';
 type ArcadeBase = { turn: Player; winner: Player | 'draw' | null };
 
 export type Tile2048State = ArcadeBase & {
@@ -30,10 +30,26 @@ export type WordGuessState = ArcadeBase & {
   status: 'playing' | 'won' | 'lost';
 };
 
-export type ArcadeState = Tile2048State | MinesweeperState | WordGuessState | ChessState;
+export type SlidingPuzzleState = ArcadeBase & {
+  gameId: 'sliding-puzzle';
+  board: number[][];
+  moves: number;
+  status: 'playing' | 'won';
+};
+
+export type LightsOutState = ArcadeBase & {
+  gameId: 'lights-out';
+  board: boolean[][];
+  moves: number;
+  status: 'playing' | 'won';
+};
+
+export type ArcadeState = Tile2048State | MinesweeperState | WordGuessState | SlidingPuzzleState | LightsOutState | ChessState;
 export type Move2048 = 'up' | 'right' | 'down' | 'left';
 
 const FOUR = 4;
+const SLIDE_SIZE = 4;
+const LIGHTS_SIZE = 5;
 const MINE_ROWS = 9;
 const MINE_COLUMNS = 9;
 const MINE_COUNT = 10;
@@ -109,6 +125,58 @@ function canMove2048(board: number[][]): boolean {
   return false;
 }
 
+function toggleLightsBoard(board: boolean[][], row: number, col: number): boolean[][] {
+  const next = board.map((line) => [...line]);
+  const offsets: [number, number][] = [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]];
+  for (const [dy, dx] of offsets) {
+    const y = row + dy;
+    const x = col + dx;
+    if (y >= 0 && y < LIGHTS_SIZE && x >= 0 && x < LIGHTS_SIZE) next[y][x] = !next[y][x];
+  }
+  return next;
+}
+
+export function createSlidingPuzzleState(): SlidingPuzzleState {
+  const board = Array.from({ length: SLIDE_SIZE }, (_, row) =>
+    Array.from({ length: SLIDE_SIZE }, (_, col) => row * SLIDE_SIZE + col === SLIDE_SIZE * SLIDE_SIZE - 1 ? 0 : row * SLIDE_SIZE + col + 1),
+  );
+  let blank = SLIDE_SIZE * SLIDE_SIZE - 1;
+  let previousBlank = -1;
+
+  // Shuffle with legal moves from the solved board, so every puzzle is solvable.
+  for (let move = 0; move < 100; move++) {
+    const row = Math.floor(blank / SLIDE_SIZE);
+    const col = blank % SLIDE_SIZE;
+    const neighbors: number[] = [];
+    if (row > 0) neighbors.push(blank - SLIDE_SIZE);
+    if (row < SLIDE_SIZE - 1) neighbors.push(blank + SLIDE_SIZE);
+    if (col > 0) neighbors.push(blank - 1);
+    if (col < SLIDE_SIZE - 1) neighbors.push(blank + 1);
+    const choices = neighbors.filter((index) => index !== previousBlank);
+    const nextBlank = choices[Math.floor(Math.random() * choices.length)] ?? neighbors[0];
+    const nextRow = Math.floor(nextBlank / SLIDE_SIZE);
+    const nextCol = nextBlank % SLIDE_SIZE;
+    [board[row][col], board[nextRow][nextCol]] = [board[nextRow][nextCol], board[row][col]];
+    previousBlank = blank;
+    blank = nextBlank;
+  }
+
+  const tiles = board.flat();
+  if (tiles.every((tile, index) => tile === (index === tiles.length - 1 ? 0 : index + 1))) {
+    [board[3][2], board[3][3]] = [board[3][3], board[3][2]];
+  }
+  return { gameId: 'sliding-puzzle', board, moves: 0, status: 'playing', turn: 1, winner: null };
+}
+
+export function createLightsOutState(): LightsOutState {
+  let board = Array.from({ length: LIGHTS_SIZE }, () => Array<boolean>(LIGHTS_SIZE).fill(false));
+  // Build the layout with legal presses, which guarantees a solution.
+  for (let move = 0; move < 18; move++) {
+    board = toggleLightsBoard(board, Math.floor(Math.random() * LIGHTS_SIZE), Math.floor(Math.random() * LIGHTS_SIZE));
+  }
+  if (board.flat().every((light) => !light)) board = toggleLightsBoard(board, 2, 2);
+  return { gameId: 'lights-out', board, moves: 0, status: 'playing', turn: 1, winner: null };
+}
 export function createArcadeState(gameId: GameId): ArcadeState {
   if (gameId === '2048') {
     const empty = Array.from({ length: FOUR }, () => Array<number>(FOUR).fill(0));
@@ -140,6 +208,8 @@ export function createArcadeState(gameId: GameId): ArcadeState {
     const index = ((day % WORDS.length) + WORDS.length) % WORDS.length;
     return { gameId: 'word-guess', target: WORDS[index], guesses: [], current: '', status: 'playing', turn: 1, winner: null };
   }
+  if (gameId === 'sliding-puzzle') return createSlidingPuzzleState();
+  if (gameId === 'lights-out') return createLightsOutState();
   if (gameId === 'chess') return createChessState();
   throw new Error(`Unsupported arcade game: ${gameId}`);
 }
@@ -290,6 +360,28 @@ export function gradeWordGuess(guess: string, target: string): ('correct' | 'pre
   return result;
 }
 
+export function slidePuzzleTile(state: SlidingPuzzleState, row: number, col: number): SlidingPuzzleState {
+  if (state.status !== 'playing' || !Number.isInteger(row) || !Number.isInteger(col) ||
+    row < 0 || row >= SLIDE_SIZE || col < 0 || col >= SLIDE_SIZE) return state;
+  const blank = state.board.flat().indexOf(0);
+  const blankRow = Math.floor(blank / SLIDE_SIZE);
+  const blankCol = blank % SLIDE_SIZE;
+  if (Math.abs(row - blankRow) + Math.abs(col - blankCol) !== 1) return state;
+
+  const board = state.board.map((line) => [...line]);
+  [board[row][col], board[blankRow][blankCol]] = [board[blankRow][blankCol], board[row][col]];
+  const moves = state.moves + 1;
+  const solved = board.flat().every((tile, index) => tile === (index === SLIDE_SIZE * SLIDE_SIZE - 1 ? 0 : index + 1));
+  return { ...state, board, moves, status: solved ? 'won' : 'playing', winner: solved ? 1 : null };
+}
+
+export function toggleLightsOutTile(state: LightsOutState, row: number, col: number): LightsOutState {
+  if (state.status !== 'playing' || !Number.isInteger(row) || !Number.isInteger(col) ||
+    row < 0 || row >= LIGHTS_SIZE || col < 0 || col >= LIGHTS_SIZE) return state;
+  const board = toggleLightsBoard(state.board, row, col);
+  const won = board.flat().every((light) => !light);
+  return { ...state, board, moves: state.moves + 1, status: won ? 'won' : 'playing', winner: won ? 1 : null };
+}
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
 }
@@ -313,6 +405,22 @@ export function isValidArcadeState(value: unknown): value is ArcadeState {
     case 'word-guess':
       return typeof value.target === 'string' && /^[A-Z]{5}$/.test(value.target) && Array.isArray(value.guesses) && value.guesses.length <= 6 && value.guesses.every((word) => typeof word === 'string' && /^[A-Z]{5}$/.test(word)) &&
         typeof value.current === 'string' && /^[A-Z]{0,5}$/.test(value.current) && ['playing', 'won', 'lost'].includes(String(value.status));
+    case 'sliding-puzzle': {
+      if (!Array.isArray(value.board) || value.board.length !== SLIDE_SIZE ||
+        !value.board.every((row) => Array.isArray(row) && row.length === SLIDE_SIZE)) return false;
+      const tiles = (value.board as number[][]).flat();
+      const solved = tiles.every((tile, index) => tile === (index === tiles.length - 1 ? 0 : index + 1));
+      return tiles.every((tile) => isNumber(tile, 0, 15)) && new Set(tiles).size === 16 &&
+        isNumber(value.moves) && ['playing', 'won'].includes(String(value.status)) &&
+        (value.status === 'won' ? value.winner === 1 && solved : value.winner === null);
+    }
+    case 'lights-out': {
+      if (!Array.isArray(value.board) || value.board.length !== LIGHTS_SIZE ||
+        !value.board.every((row) => Array.isArray(row) && row.length === LIGHTS_SIZE && row.every((light) => typeof light === 'boolean'))) return false;
+      const allOff = (value.board as boolean[][]).flat().every((light) => !light);
+      return isNumber(value.moves) && ['playing', 'won'].includes(String(value.status)) &&
+        (value.status === 'won' ? value.winner === 1 && allOff : value.winner === null);
+    }
     case 'chess':
       return Array.isArray(value.board) && value.board.length === 8 && value.board.every((row) => Array.isArray(row) && row.length === 8 && row.every((piece) => piece === null || (isRecord(piece) && (piece.player === 1 || piece.player === 2) && ['king', 'queen', 'rook', 'bishop', 'knight', 'pawn'].includes(String(piece.kind))))) &&
         ['playing', 'check', 'checkmate', 'stalemate'].includes(String(value.status)) && isRecord(value.castling) && isRecord(value.castling[1]) && isRecord(value.castling[2]) && isPairOrNull(value.enPassant) && (value.lastMove === null || isRecord(value.lastMove));

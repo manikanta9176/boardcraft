@@ -172,6 +172,29 @@ const ArcadeArtwork: React.FC<{ gameId: GameId; theme: ThemePalette }> = ({ game
       </g>;
     })}</g>;
   }
+  if (gameId === 'sliding-puzzle') {
+    const tiles = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 0, 15];
+    return <g>{tiles.map((tile, index) => {
+      const x = 77 + (index % 4) * 27;
+      const y = 20 + Math.floor(index / 4) * 27;
+      return <g key={index}>
+        <rect x={x} y={y} width="23" height="23" rx="4" fill={tile ? theme.bgSurface : theme.bgBoardAlt} stroke={theme.border} />
+        {tile > 0 && <text x={x + 11.5} y={y + 16} textAnchor="middle" fontSize="10" fontWeight="700" fill={theme.textPrimary}>{tile}</text>}
+      </g>;
+    })}</g>;
+  }
+  if (gameId === 'lights-out') {
+    const lit = new Set([0, 2, 4, 6, 7, 10, 12, 13, 16, 18, 19, 22]);
+    return <g>{Array.from({ length: 25 }, (_, index) => {
+      const x = 80 + (index % 5) * 25;
+      const y = 17 + Math.floor(index / 5) * 25;
+      const isOn = lit.has(index);
+      return <g key={index}>
+        <rect x={x} y={y} width="21" height="21" rx="5" fill={isOn ? theme.validHighlight : theme.bgSurface} stroke={theme.border} />
+        <circle cx={x + 10.5} cy={y + 10.5} r="3" fill={isOn ? '#FFFFFF' : theme.boardNode} />
+      </g>;
+    })}</g>;
+  }
   const cells = ['W', 'O', 'R', 'D', 'S'];
   return <g>{Array.from({ length: 15 }, (_, index) => {
     const row = Math.floor(index / 5);
@@ -197,7 +220,7 @@ const ChessArtwork: React.FC<{ theme: ThemePalette }> = ({ theme }) => <g>
 export const GameArtwork: React.FC<GameArtworkProps> = ({ gameId, theme, className = '' }) => {
   let artwork: React.ReactNode;
   if (gameId.includes('morris')) artwork = <MorrisArtwork gameId={gameId} theme={theme} />;
-  else if (gameId === '2048' || gameId === 'minesweeper' || gameId === 'word-guess') artwork = <ArcadeArtwork gameId={gameId} theme={theme} />;
+  else if (gameId === '2048' || gameId === 'minesweeper' || gameId === 'word-guess' || gameId === 'sliding-puzzle' || gameId === 'lights-out') artwork = <ArcadeArtwork gameId={gameId} theme={theme} />;
   else {
     switch (gameId) {
       case 'connect4': artwork = <ConnectArtwork theme={theme} />; break;
