@@ -19,6 +19,7 @@ export type GameId =
   | 'word-guess'
   | 'sliding-puzzle'
   | 'lights-out'
+  | 'memory-match'
   | 'chess';
 
 export type GameCategory = 'morris' | 'classic' | 'arcade';

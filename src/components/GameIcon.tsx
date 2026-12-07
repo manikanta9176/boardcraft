@@ -192,6 +192,15 @@ export const GameIcon: React.FC<GameIconProps> = ({ id, className = 'w-5 h-5' })
           <circle cx="18" cy="18" r="2" fill="currentColor" fillOpacity=".2" />
         </svg>
       );
+    case 'memory-match':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className={className}>
+          <rect x="3" y="3" width="8" height="8" rx="1.5" fill="currentColor" fillOpacity=".16" />
+          <rect x="13" y="3" width="8" height="8" rx="1.5" />
+          <rect x="3" y="13" width="8" height="8" rx="1.5" />
+          <rect x="13" y="13" width="8" height="8" rx="1.5" fill="currentColor" fillOpacity=".16" />
+        </svg>
+      );
     case 'chess':
       return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className={className}><path d="M7 21h11M8 18h8l-1.4-6.3a4 4 0 0 0-2.5-3l1.7-3.2-2.2-2.2-2 3.2-2-1.1-.7 2.8 2.3 1.1L8 18Z" /><circle cx="15.5" cy="5" r="1" fill="currentColor" /></svg>;
   }

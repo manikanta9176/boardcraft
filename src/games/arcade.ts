@@ -1,7 +1,7 @@
 import { GameId, Player } from '../types/game';
 import { ChessState, createChessState } from './chess';
 
-export type ArcadeGameId = '2048' | 'minesweeper' | 'word-guess' | 'sliding-puzzle' | 'lights-out' | 'chess';
+export type ArcadeGameId = '2048' | 'minesweeper' | 'word-guess' | 'sliding-puzzle' | 'lights-out' | 'memory-match' | 'chess';
 type ArcadeBase = { turn: Player; winner: Player | 'draw' | null };
 
 export type Tile2048State = ArcadeBase & {
@@ -44,7 +44,16 @@ export type LightsOutState = ArcadeBase & {
   status: 'playing' | 'won';
 };
 
-export type ArcadeState = Tile2048State | MinesweeperState | WordGuessState | SlidingPuzzleState | LightsOutState | ChessState;
+export type MemoryMatchState = ArcadeBase & {
+  gameId: 'memory-match';
+  cards: number[];
+  revealed: number[];
+  matched: number[];
+  moves: number;
+  status: 'playing' | 'won';
+};
+
+export type ArcadeState = Tile2048State | MinesweeperState | WordGuessState | SlidingPuzzleState | LightsOutState | MemoryMatchState | ChessState;
 export type Move2048 = 'up' | 'right' | 'down' | 'left';
 
 const FOUR = 4;
@@ -177,6 +186,14 @@ export function createLightsOutState(): LightsOutState {
   if (board.flat().every((light) => !light)) board = toggleLightsBoard(board, 2, 2);
   return { gameId: 'lights-out', board, moves: 0, status: 'playing', turn: 1, winner: null };
 }
+export function createMemoryMatchState(): MemoryMatchState {
+  const cards = Array.from({ length: 16 }, (_, index) => Math.floor(index / 2));
+  for (let index = cards.length - 1; index > 0; index--) {
+    const swap = Math.floor(Math.random() * (index + 1));
+    [cards[index], cards[swap]] = [cards[swap], cards[index]];
+  }
+  return { gameId: 'memory-match', cards, revealed: [], matched: [], moves: 0, status: 'playing', turn: 1, winner: null };
+}
 export function createArcadeState(gameId: GameId): ArcadeState {
   if (gameId === '2048') {
     const empty = Array.from({ length: FOUR }, () => Array<number>(FOUR).fill(0));
@@ -210,6 +227,7 @@ export function createArcadeState(gameId: GameId): ArcadeState {
   }
   if (gameId === 'sliding-puzzle') return createSlidingPuzzleState();
   if (gameId === 'lights-out') return createLightsOutState();
+  if (gameId === 'memory-match') return createMemoryMatchState();
   if (gameId === 'chess') return createChessState();
   throw new Error(`Unsupported arcade game: ${gameId}`);
 }
@@ -382,6 +400,26 @@ export function toggleLightsOutTile(state: LightsOutState, row: number, col: num
   const won = board.flat().every((light) => !light);
   return { ...state, board, moves: state.moves + 1, status: won ? 'won' : 'playing', winner: won ? 1 : null };
 }
+export function revealMemoryCard(state: MemoryMatchState, index: number): MemoryMatchState {
+  if (state.status !== 'playing' || !Number.isInteger(index) || index < 0 || index >= state.cards.length ||
+    state.revealed.length >= 2 || state.revealed.includes(index) || state.matched.includes(index)) return state;
+  const revealed = [...state.revealed, index];
+  if (revealed.length < 2) return { ...state, revealed };
+
+  const moves = state.moves + 1;
+  const [first, second] = revealed;
+  if (state.cards[first] === state.cards[second]) {
+    const matched = [...state.matched, first, second];
+    const won = matched.length === state.cards.length;
+    return { ...state, revealed: [], matched, moves, status: won ? 'won' : 'playing', winner: won ? 1 : null };
+  }
+  return { ...state, revealed, moves };
+}
+
+export function hideMemoryMismatch(state: MemoryMatchState): MemoryMatchState {
+  if (state.revealed.length !== 2 || state.cards[state.revealed[0]] === state.cards[state.revealed[1]]) return state;
+  return { ...state, revealed: [] };
+}
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
 }
@@ -420,6 +458,25 @@ export function isValidArcadeState(value: unknown): value is ArcadeState {
       const allOff = (value.board as boolean[][]).flat().every((light) => !light);
       return isNumber(value.moves) && ['playing', 'won'].includes(String(value.status)) &&
         (value.status === 'won' ? value.winner === 1 && allOff : value.winner === null);
+    }
+    case 'memory-match': {
+      if (!Array.isArray(value.cards) || value.cards.length !== 16 || !value.cards.every((card) => isNumber(card, 0, 7)) ||
+        !Array.isArray(value.revealed) || !Array.isArray(value.matched)) return false;
+      const cards = value.cards as number[];
+      const revealed = value.revealed as number[];
+      const matched = value.matched as number[];
+      if (Array.from({ length: 8 }, (_, face) => cards.filter((card) => card === face).length).some((count) => count !== 2) ||
+        revealed.length > 2 || matched.length > 16 || matched.length % 2 !== 0 ||
+        !revealed.every((index) => isNumber(index, 0, 15)) || !matched.every((index) => isNumber(index, 0, 15)) ||
+        new Set(revealed).size !== revealed.length || new Set(matched).size !== matched.length ||
+        revealed.some((index) => matched.includes(index)) ||
+        (revealed.length === 2 && cards[revealed[0]] === cards[revealed[1]])) return false;
+      for (let index = 0; index < matched.length; index += 2) {
+        if (cards[matched[index]] !== cards[matched[index + 1]]) return false;
+      }
+      const won = matched.length === cards.length;
+      return isNumber(value.moves) && ['playing', 'won'].includes(String(value.status)) &&
+        (value.status === 'won' ? won && value.winner === 1 && revealed.length === 0 : !won && value.winner === null);
     }
     case 'chess':
       return Array.isArray(value.board) && value.board.length === 8 && value.board.every((row) => Array.isArray(row) && row.length === 8 && row.every((piece) => piece === null || (isRecord(piece) && (piece.player === 1 || piece.player === 2) && ['king', 'queen', 'rook', 'bishop', 'knight', 'pawn'].includes(String(piece.kind))))) &&

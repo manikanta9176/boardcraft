@@ -9,9 +9,12 @@ import {
   WordGuessState,
   SlidingPuzzleState,
   LightsOutState,
+  MemoryMatchState,
   gradeWordGuess,
   slidePuzzleTile,
   toggleLightsOutTile,
+  revealMemoryCard,
+  hideMemoryMismatch,
   move2048,
   removeWordLetter,
   revealMineTile,
@@ -361,12 +364,74 @@ const LightsOut: React.FC<{
   </section>
 );
 
+const MEMORY_SYMBOLS = ['◆', '●', '★', '✦', '♥', '♣', '☾', '▲'];
+
+const MemoryMatch: React.FC<{
+  state: MemoryMatchState;
+  theme: ThemePalette;
+  onChange: ArcadeBoardProps['onStateChange'];
+  onRestart: () => void;
+}> = ({ state, theme, onChange, onRestart }) => {
+  useEffect(() => {
+    if (state.revealed.length !== 2 || state.cards[state.revealed[0]] === state.cards[state.revealed[1]]) return;
+    const timer = window.setTimeout(() => onChange(hideMemoryMismatch(state), false), 750);
+    return () => window.clearTimeout(timer);
+  }, [state, onChange]);
+
+  return (
+    <section className="w-full max-w-[460px] space-y-4" aria-label="Memory Match puzzle">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold tracking-tight" style={{ color: theme.textPrimary }}>Memory Match</h2>
+          <p className="mt-1 text-sm" style={{ color: theme.textSecondary }}>
+            {state.matched.length / 2} of 8 pairs · {state.moves} moves
+          </p>
+        </div>
+        <button onClick={onRestart} className="flex min-h-10 items-center gap-2 rounded-full px-3 text-sm font-semibold" style={{ backgroundColor: theme.accentSoft, color: theme.accent }}>
+          <RotateCcw className="h-4 w-4" /> New game
+        </button>
+      </div>
+
+      <div role="group" aria-label="Memory Match cards" className="grid aspect-square w-full grid-cols-4 gap-2 rounded-2xl p-3 sm:gap-3 sm:p-4" style={{ backgroundColor: theme.bgBoardAlt, border: "1px solid " + theme.border }}>
+        {state.cards.map((symbol, index) => {
+          const isMatched = state.matched.includes(index);
+          const isRevealed = state.revealed.includes(index);
+          const isVisible = isMatched || isRevealed;
+          const label = isMatched ? "Matched pair: " : isRevealed ? "Revealed: " : "Hidden card, ";
+          return (
+            <button
+              key={index}
+              onClick={() => onChange(revealMemoryCard(state, index))}
+              disabled={state.status !== 'playing' || isMatched || (state.revealed.length === 2 && !isVisible)}
+              aria-label={label + (isVisible ? MEMORY_SYMBOLS[symbol] : "row " + (Math.floor(index / 4) + 1) + ", column " + ((index % 4) + 1))}
+              aria-pressed={isVisible}
+              className="flex min-h-0 min-w-0 aspect-square items-center justify-center rounded-xl border text-3xl font-bold transition-colors sm:text-4xl"
+              style={{
+                backgroundColor: isMatched ? theme.accentSoft : isVisible ? theme.bgSurface : theme.bgBoard,
+                borderColor: isMatched ? theme.validHighlight : isVisible ? theme.border : theme.boardLine,
+                color: symbol % 2 === 0 ? theme.p1Color : theme.p2Color,
+              }}
+            >
+              {isVisible ? MEMORY_SYMBOLS[symbol] : <span aria-hidden="true" className="text-xl" style={{ color: theme.textMuted }}>?</span>}
+            </button>
+          );
+        })}
+      </div>
+
+      {state.status === 'won'
+        ? <p role="status" className="rounded-xl px-3 py-2 text-center text-sm font-semibold" style={{ backgroundColor: theme.accentSoft, color: theme.accent }}>All pairs found in {state.moves} moves. Great memory!</p>
+        : <p className="text-center text-sm" style={{ color: theme.textMuted }}>Reveal two cards at a time. Mismatches flip back after a moment.</p>}
+    </section>
+  );
+};
+
 export const ArcadeBoard: React.FC<ArcadeBoardProps> = ({ state, theme, onStateChange, onRestart, disabled = false }) => {
   if (state.gameId === '2048') return <Tiles2048 state={state} theme={theme} onChange={onStateChange} onRestart={onRestart} />;
   if (state.gameId === 'minesweeper') return <Minesweeper state={state} theme={theme} onChange={onStateChange} onRestart={onRestart} />;
   if (state.gameId === 'word-guess') return <WordGuess state={state} theme={theme} onChange={onStateChange} onRestart={onRestart} />;
   if (state.gameId === 'sliding-puzzle') return <SlidingPuzzle state={state} theme={theme} onChange={onStateChange} onRestart={onRestart} />;
   if (state.gameId === 'lights-out') return <LightsOut state={state} theme={theme} onChange={onStateChange} onRestart={onRestart} />;
+  if (state.gameId === 'memory-match') return <MemoryMatch state={state} theme={theme} onChange={onStateChange} onRestart={onRestart} />;
   if (state.gameId === 'chess') return <ChessBoard state={state} theme={theme} disabled={disabled} onChange={onStateChange} />;
   return null;
 };

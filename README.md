@@ -1,6 +1,6 @@
 # PlayDeck — Board, Arcade & Daily Games
 
-A relaxed, modern game room with **16 focused strategy, arcade, and daily games** in one responsive React + TypeScript app, ready to deploy on Vercel.
+A relaxed, modern game room with **17 focused strategy, arcade, and daily games** in one responsive React + TypeScript app, ready to deploy on Vercel.
 
 ## Included Games
 
@@ -25,6 +25,7 @@ A relaxed, modern game room with **16 focused strategy, arcade, and daily games*
 - **Word Guess** — A five-letter daily puzzle with six tries, keyboard input, and on-screen keys
 - **Sliding Puzzle** — A solvable 15-tile board shuffled only through legal moves
 - **Lights Out** — A 5×5 light-flipping puzzle with a guaranteed solution
+- **Memory Match** — Pair eight symbols on a 4×4 board and track your moves
 
 ## Features
 - **Play vs AI** (Easy / Medium / Hard), **Local 2-Player** pass-and-play, solo arcade games, or invite a friend to a live match
@@ -60,6 +61,10 @@ The app itself is static, but Find Nearby needs a small serverless API and a Red
 Redeploy after adding the variables. `Online Rooms` and offline QR pairing do not depend on Redis. Without the variables, the Nearby screen shows a setup error and still offers offline QR pairing.
 
 For local API development, use the Vercel CLI (`npx vercel dev`) so `/api/nearby` runs alongside Vite. `npm run dev` alone serves the client only.
+
+## Search, Sharing & App Icons
+
+The page title and base search/social metadata live in `index.html`; `src/App.tsx` updates titles, descriptions, canonical links, and crawler directives for direct game routes. Public icons, the Open Graph card, web manifest, `robots.txt`, and `sitemap.xml` live under `public/`. Keep the sitemap and 17-game count current when adding or removing games.
 
 ## Local Development
 
