@@ -308,4 +308,22 @@ export const GAMES: GameMeta[] = [
       'A light that remains on can be cleared by pressing the cell directly above it.',
     ],
   },
+  {
+    id: 'memory-match',
+    name: 'Memory Match',
+    shortName: 'Memory Match',
+    category: 'arcade',
+    tagline: 'Find all eight pairs with the fewest flips',
+    players: 'Solo puzzle',
+    duration: '2–5 min',
+    rules: [
+      'Flip two cards at a time to reveal their symbols.',
+      'Matching pairs stay face-up. Mismatched cards turn back over after a short pause.',
+      'Find all 8 pairs; each pair of flips counts as one move.',
+    ],
+    tips: [
+      'Keep a mental note of where each symbol appeared.',
+      'Use early turns to build a map before chasing a perfect score.',
+    ],
+  },
 ];

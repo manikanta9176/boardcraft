@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://boardcraft-nu.vercel.app/sitemap.xml

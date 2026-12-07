@@ -127,6 +127,7 @@ function createInitialGameState(id: GameId): AnyGameState {
     case 'word-guess':
     case 'sliding-puzzle':
     case 'lights-out':
+    case 'memory-match':
     case 'chess':
       return { kind: 'arcade', data: createArcadeState(id) };
   }
@@ -284,12 +285,31 @@ export function App() {
   );
 
   useEffect(() => {
-    document.title = notFoundPath
+    const title = notFoundPath
       ? 'Game not found — PlayDeck'
       : showLobby
-        ? 'PlayDeck — Board, Arcade & Daily Games'
+        ? 'PlayDeck — 17 Free Board, Arcade & Daily Games'
         : `${activeMeta.name} — PlayDeck`;
-  }, [activeMeta.name, notFoundPath, showLobby]);
+    const description = notFoundPath
+      ? 'This game page could not be found.'
+      : showLobby
+        ? 'Play 17 free board, strategy, arcade, and daily games. Solve quick puzzles, challenge the computer, or play with friends online and nearby.'
+        : `${activeMeta.name}: ${activeMeta.tagline}. Play it in PlayDeck’s free collection of 17 browser games.`;
+    const canonical = 'https://boardcraft-nu.vercel.app' + (window.location.pathname || '/');
+
+    document.title = title;
+    const setMeta = (selector: string, content: string) => {
+      document.querySelector<HTMLMetaElement>(selector)?.setAttribute('content', content);
+    };
+    setMeta('meta[name="description"]', description);
+    setMeta('meta[property="og:title"]', title);
+    setMeta('meta[property="og:description"]', description);
+    setMeta('meta[property="og:url"]', canonical);
+    setMeta('meta[name="twitter:title"]', title);
+    setMeta('meta[name="twitter:description"]', description);
+    setMeta('meta[name="robots"]', notFoundPath ? 'noindex,nofollow' : 'index,follow,max-image-preview:large');
+    document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.setAttribute('href', canonical);
+  }, [activeMeta.name, activeMeta.tagline, notFoundPath, showLobby]);
 
   useEffect(() => {
     document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute('content', theme.bgApp);
@@ -1206,12 +1226,12 @@ export function App() {
           ? data.score
           : data.gameId === 'minesweeper'
             ? data.board.flat().filter((tile) => tile.revealed && !tile.mine).length
-            : data.gameId === 'sliding-puzzle' || data.gameId === 'lights-out'
+            : data.gameId === 'sliding-puzzle' || data.gameId === 'lights-out' || data.gameId === 'memory-match'
               ? data.moves
               : data.gameId === 'word-guess'
                 ? data.guesses.length
                 : 0;
-        const metricLabel = data.gameId === 'sliding-puzzle' || data.gameId === 'lights-out' ? 'moves' : 'score';
+        const metricLabel = data.gameId === 'sliding-puzzle' || data.gameId === 'lights-out' || data.gameId === 'memory-match' ? 'moves' : 'score';
         return {
           p1Metric: { value: String(score), label: metricLabel } satisfies PlayerMetric,
           p2Metric: { value: '—', label: 'solo' } satisfies PlayerMetric,
@@ -1331,7 +1351,7 @@ export function App() {
               musicTrack={musicTrack}
               onToggleMusic={toggleMusic}
               onSelectMusicTrack={selectMusicTrack}
-              canUndo={history.length > 0 && !aiThinking && mode !== 'online' && !(gameState.kind === 'arcade' && gameState.data.gameId === 'word-guess')}
+              canUndo={history.length > 0 && !aiThinking && mode !== 'online' && !(gameState.kind === 'arcade' && (gameState.data.gameId === 'word-guess' || gameState.data.gameId === 'memory-match'))}
               canReset={mode !== 'online' || isHost}
               onUndo={handleUndo}
               onReset={() => resetGame(activeGameId)}

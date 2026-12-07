@@ -172,6 +172,22 @@ const ArcadeArtwork: React.FC<{ gameId: GameId; theme: ThemePalette }> = ({ game
       </g>;
     })}</g>;
   }
+  if (gameId === 'memory-match') {
+    const visible = new Set([0, 3, 5, 6, 9, 10, 13, 15]);
+    const symbols = ['◆', '●', '★', '✦', '♥', '♣', '☾', '▲'];
+    const cards = [2, 6, 0, 4, 1, 3, 5, 7, 7, 1, 3, 0, 5, 2, 6, 4];
+    return <g>{cards.map((symbol, index) => {
+      const x = 73 + (index % 4) * 29;
+      const y = 17 + Math.floor(index / 4) * 29;
+      const isVisible = visible.has(index);
+      return <g key={index}>
+        <rect x={x} y={y} width="25" height="25" rx="5" fill={isVisible ? theme.bgSurface : theme.bgBoardAlt} stroke={theme.border} />
+        {isVisible
+          ? <text x={x + 12.5} y={y + 18} textAnchor="middle" fontSize="13" fontWeight="700" fill={symbol % 2 === 0 ? theme.p1Color : theme.p2Color}>{symbols[symbol]}</text>
+          : <text x={x + 12.5} y={y + 18} textAnchor="middle" fontSize="13" fontWeight="700" fill={theme.textMuted}>?</text>}
+      </g>;
+    })}</g>;
+  }
   if (gameId === 'sliding-puzzle') {
     const tiles = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 0, 15];
     return <g>{tiles.map((tile, index) => {
@@ -220,7 +236,7 @@ const ChessArtwork: React.FC<{ theme: ThemePalette }> = ({ theme }) => <g>
 export const GameArtwork: React.FC<GameArtworkProps> = ({ gameId, theme, className = '' }) => {
   let artwork: React.ReactNode;
   if (gameId.includes('morris')) artwork = <MorrisArtwork gameId={gameId} theme={theme} />;
-  else if (gameId === '2048' || gameId === 'minesweeper' || gameId === 'word-guess' || gameId === 'sliding-puzzle' || gameId === 'lights-out') artwork = <ArcadeArtwork gameId={gameId} theme={theme} />;
+  else if (gameId === '2048' || gameId === 'minesweeper' || gameId === 'word-guess' || gameId === 'memory-match' || gameId === 'sliding-puzzle' || gameId === 'lights-out') artwork = <ArcadeArtwork gameId={gameId} theme={theme} />;
   else {
     switch (gameId) {
       case 'connect4': artwork = <ConnectArtwork theme={theme} />; break;
